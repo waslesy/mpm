@@ -1,0 +1,16 @@
+# Public MPM: opt in source paths only. Do not publish accounts, dumps, builds or models.
+*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/go.mod
+!/go.sum
+!/*.go
+!/internal/
+!/internal/desktop/
+!/internal/desktop/*.go
+# Local generated or machine-specific sources remain private.
+*_local.go
+*_private.go
+*.gen.go
+*_secret.go
