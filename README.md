@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="picture/logo.png" width="184" alt="MPM Logo">
+</p>
+
 # MPM · 模型权重包管理器
 
 Windows / Linux 下的独立 Go 命令行工具。把模型的**内容版本**和**网盘位置**分开：Git 保存相对路径、大小、SHA-256，权重留在本地或网盘。可盘点重复文件、锁定版本、断点传输、从指定提交恢复并验证。只发布存储部分，不含训练调度、Agent、账号、模型或外部程序加载器。
