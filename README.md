@@ -2,6 +2,10 @@
 
 Windows / Linux 下的独立 Go 命令行工具。把模型的**内容版本**和**网盘位置**分开：Git 保存相对路径、大小、SHA-256，权重留在本地或网盘。可盘点重复文件、锁定版本、断点传输、从指定提交恢复并验证。只发布存储部分，不含训练调度、Agent、账号、模型或外部程序加载器。
 
+[![CI](https://github.com/waslesy/mpm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/waslesy/mpm/actions/workflows/ci.yml) · [下载最新版本](https://github.com/waslesy/mpm/releases/latest)
+
+Windows x64 下载 `windows-amd64.zip`，Linux x64 下载 `linux-amd64.tar.gz`。用 `Get-FileHash` 或 `sha256sum` 与 `SHA256SUMS.txt` 对照。解压后直接运行 `./kiln.exe mpm --help` 或 `./kiln mpm --help`，无需安装 Go。
+
 ## 构建与本地试用
 
 需要 Go 1.25.5 或兼容的新版本。按 Git 提交恢复需要 Git。示例使用 Linux shell；Windows 用 `go build -trimpath -o kiln.exe .`，将 `./kiln` 换成 `./kiln.exe`。
