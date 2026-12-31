@@ -6,6 +6,18 @@ Windows / Linux 下的独立 Go 命令行工具。把模型的**内容版本**�
 
 Windows x64 下载 `windows-amd64.zip`，Linux x64 下载 `linux-amd64.tar.gz`。用 `Get-FileHash` 或 `sha256sum` 与 `SHA256SUMS.txt` 对照。解压后直接运行 `./kiln.exe mpm --help` 或 `./kiln mpm --help`，无需安装 Go。
 
+## 源码结构
+
+```text
+main.go          CLI 入口，装配内置插件
+core/            模型清单、版本、传输、凭据与插件接口
+plugin/google/   Drive API、OAuth、分片和回收站
+plugin/baidu/    百度授权、分片传输和文件管理
+internal/        桌面应用配置读取及测试辅助工具
+```
+
+插件依赖核心，核心实现不反向导入插件。各模块的测试与实现放在一起。构建仍在仓库根目录执行。
+
 ## 构建与本地试用
 
 需要 Go 1.25.5 或兼容的新版本。按 Git 提交恢复需要 Git。示例使用 Linux shell；Windows 用 `go build -trimpath -o kiln.exe .`，将 `./kiln` 换成 `./kiln.exe`。
@@ -54,7 +66,7 @@ export KILN_KEY_FILE="$HOME/.local/share/mpm/drive.key"
 
 ## 内置插件
 
-`KILN_DISABLE_PLUGINS=baidu` 可运行时关闭百度，多个 ID 用逗号分隔。编译时可使用 `-tags no_baidu`、`-tags no_google` 或 `-tags no_baidu,no_google` 裁剪。新增后端通过 `storagePlugin` 注册并重新编译，不支持在此独立版本中加载外部可执行插件。
+`KILN_DISABLE_PLUGINS=baidu` 可运行时关闭百度，多个 ID 用逗号分隔。编译时可使用 `-tags no_baidu`、`-tags no_google` 或 `-tags no_baidu,no_google` 裁剪。新增后端在 `plugin/` 添加包，注册 `core.StoragePlugin` 并在 `main.go` 引入后重新编译，不支持在此独立版本中加载外部可执行插件。
 
 ## 百度分段策略与传输实测
 

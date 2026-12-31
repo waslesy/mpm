@@ -5,7 +5,16 @@
 !/README.md
 !/go.mod
 !/go.sum
-!/*.go
+!/main.go
+!/core/
+!/core/*.go
+!/plugin/
+!/plugin/google/
+!/plugin/google/*.go
+!/plugin/baidu/
+!/plugin/baidu/*.go
+!/internal/testutil/
+!/internal/testutil/*.go
 !/internal/
 !/internal/desktop/
 !/internal/desktop/*.go
