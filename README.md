@@ -112,3 +112,41 @@ Drive 下载 ██████████████████████�
 ## 许可
 
 [MIT](LICENSE)
+
+## SSH 借权直传
+
+本地执行 `mpm --ssh HOST` 子命令。HOST 是本机 OpenSSH 配置里的主机别名，必须已验证主机密钥并能非交互登录。首次部署见下文。示例（Windows）：
+
+```powershell
+.\kiln.exe mpm --ssh my-host ls bd:/
+.\kiln.exe mpm --ssh my-host cp .\model.safetensors bd:/
+.\kiln.exe mpm --ssh my-host cp bd:id:FILE_ID .\model.local --sha256 HEX
+.\kiln.exe mpm --ssh my-host storage main
+```
+
+支持 `ls`、`stat`、`mkdir`、`cp`、`storage ALIAS`，不带 `--ssh` 保留原行为。SSH 只携带账号别名、一次性请求标识和授权响应，文件、分片、断点和回读走本机，远端不可用时不切回本地账号。恢复时重复相同的 SSH 命令。Google 访问受限时给本地进程设置 `HTTPS_PROXY`。
+
+远端在 SSH 用户的 `~/.local/bin/mpm-lease` 安装权限 0700 的脚本，调用持有原凭证库的同一版本和配置命名空间（完整版 `Kiln`，独立版 `Kiln-MPM`）。普通 Linux 示例，路径按现有配置替换：
+
+```sh
+#!/bin/sh
+export KILN_KEY_FILE="$HOME/.local/share/kiln-keys/mpm.key"
+exec "$HOME/.local/bin/kiln" mpm _ssh-lease
+```
+
+使用 systemd 加密凭证时由 `systemd-run --quiet --pipe --wait --collect` 按需注入 `kiln.key`，并传入原 `XDG_CONFIG_HOME`。保留标准输入输出管道，不记录、转发或手动打印内部响应。不需要常驻服务和额外端口。
+
+### 本地 SSH 授权会话
+
+第一次访问时按需启动本地助手，同一版本配置、SSH 主机和网盘别名共用内存会话。下一条命令直接复用，普通本地登录不受影响。无需手动启动，不开 TCP 端口。会话仅保留在本机用户配置目录下的私有套接字所连接的进程内，锁文件不含令牌。
+
+- 从会话启动算起，最多 **24 小时**。最后一个上传任务结束（包括取消或程序中断）后 **1 小时**没有新上传就自动退出。并发上传按最后一个结束计算。只有查询或下载时从会话启动计时，它们不延长空闲期。
+- 关闭会话会取消当前网盘请求；结束单条 CLI 命令仅结束该任务。下次主动执行传输命令会重新借权，断点数据沿用现有机制。`status` 和 `close` 不会启动新会话。
+- 只在可信电脑上使用。限制针对本地 MPM 会话，不修改或撤销平台 OAuth 授权；令牌临近到期时向原 SSH 主机按需续取，不延长上述时间。百度只读标记为客户端限制，此类账号不出借令牌。
+
+```powershell
+.\kiln.exe mpm --ssh my-host session status bd
+.\kiln.exe mpm --ssh my-host session close bd
+```
+
+`active` 表示是否开启，`uploads` 为当前上传数，`deadline` 是按当前状态预计的关闭时间。不同账号分别管理，Google 使用对应的别名。

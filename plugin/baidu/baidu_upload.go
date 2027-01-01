@@ -181,8 +181,13 @@ func (b pan) sendParts(f *os.File, size int64, p, key string, state *core.Upload
 	send := func(i int, buf []byte) error {
 		off := int64(i) * chunk
 		n := min(size-off, chunk)
-		args := url.Values{"method": {"upload"}, "type": {"tmpfile"}, "access_token": {b.x.Access}, "path": {p}, "uploadid": {uploadID}, "partseq": {strconv.Itoa(i)}}
+		args := url.Values{"method": {"upload"}, "type": {"tmpfile"}, "path": {p}, "uploadid": {uploadID}, "partseq": {strconv.Itoa(i)}}
 		for attempt := 0; ; attempt++ {
+			access, err := core.SessionAccess(b.ctx, b.x)
+			if err != nil {
+				return err
+			}
+			args.Set("access_token", access)
 			// Recheck before each attempt; the transport may still own a previous body.
 			h := md5.New()
 			if err := readPart(f, off, n, h, buf); err != nil {

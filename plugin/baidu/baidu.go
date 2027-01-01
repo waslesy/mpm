@@ -229,7 +229,11 @@ func (b pan) download(r core.Remote, dst, expected string) (any, error) {
 func (b pan) openMedia(ctx context.Context, raw string, offset, end int64) (*http.Response, error) {
 	u, _ := url.Parse(raw)
 	q := u.Query()
-	q.Set("access_token", b.x.Access)
+	access, tokenErr := core.SessionAccess(b.ctx, b.x)
+	if tokenErr != nil {
+		return nil, tokenErr
+	}
+	q.Set("access_token", access)
 	u.RawQuery = q.Encode()
 	req, e := http.NewRequestWithContext(ctx, "GET", u.String(), nil)
 	if e != nil {

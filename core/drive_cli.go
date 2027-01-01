@@ -17,7 +17,7 @@ import (
 )
 
 func DriveHelp() string {
-	var parts []string
+	parts := []string{"mpm --ssh HOST {ls|stat|cp|mkdir|storage} ...", "mpm --ssh HOST session {status|close} ALIAS"}
 	if runtime.GOOS != "windows" {
 		parts = append(parts, "mpm migrate-vault")
 	}
@@ -55,6 +55,28 @@ func DriveCLI(a []string) (any, error) {
 	v := Vault(filepath.Join(cfg, ConfigNamespace, "drive"))
 	ctx, cancel := context.WithTimeout(context.Background(), 24*time.Hour)
 	defer cancel()
+	if len(a) == 3 && a[0] == "_ssh-agent" {
+		return nil, runAgent(a[1], a[2])
+	}
+	if len(a) == 1 && a[0] == "_ssh-lease" {
+		return nil, v.serveLease(ctx)
+	}
+	if a[0] == "--ssh" {
+		host, args, err := sshArgs(a)
+		if err != nil {
+			return nil, err
+		}
+		sessionCtx, release, info, err := withSession(ctx, host, args)
+		if err != nil {
+			return nil, err
+		}
+		if info != nil {
+			return info, nil
+		}
+		defer release()
+		ctx = sessionCtx
+		a = args
+	}
 	switch a[0] {
 	case "migrate-vault":
 		if len(a) == 1 {
@@ -230,7 +252,7 @@ func (v Vault) FileCommand(ctx context.Context, a []string) (any, error) {
 		return nil, e
 	}
 	name := req.Remote.Account
-	x, e := v.Load(name)
+	x, e := v.transferAccount(ctx, name)
 	if e != nil {
 		return nil, e
 	}

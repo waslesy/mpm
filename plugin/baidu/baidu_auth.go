@@ -103,7 +103,11 @@ var errSlow = errors.New("Baidu requested slower polling")
 var errPending = errors.New("Baidu authorization pending")
 
 func (b pan) api(endpoint string, q, form url.Values, out any) error {
-	q.Set("access_token", b.x.Access)
+	access, tokenErr := core.SessionAccess(b.ctx, b.x)
+	if tokenErr != nil {
+		return tokenErr
+	}
+	q.Set("access_token", access)
 	var body io.Reader
 	if form != nil {
 		body = strings.NewReader(form.Encode())
@@ -172,6 +176,9 @@ func baiduURL(raw string) bool {
 func openPan(v core.Vault, ctx context.Context, a string, x core.Account) (pan, error) {
 	if x.Expires > time.Now().Unix()+60 {
 		return pan{ctx, x}, nil
+	}
+	if x.Refresh == "" {
+		return pan{}, errors.New("SSH authorization expired; retry the command")
 	}
 	lock, e := core.LockFile(v.Path(a) + ".lock")
 	if e != nil {

@@ -15,6 +15,7 @@ func init() {
 		return
 	}
 	core.StoragePlugins["google"] = &core.StoragePlugin{
+		Lease:     googleLease,
 		LoginHelp: "mpm login google ALIAS [--client PATH] [--read-only]",
 		Login: func(ctx context.Context, v core.Vault, a string, ro bool, file string) (any, error) {
 			return login(v, ctx, a, ro, file)

@@ -44,7 +44,18 @@ func googleService(x core.Account, ctx context.Context) (*drive.Service, error) 
 	return service(ctx, googleClient(x, ctx))
 }
 func googleClient(x core.Account, ctx context.Context) *http.Client {
+	if x.Refresh == "" && x.Access != "" {
+		return oauth2.NewClient(googleNetwork(ctx), core.SessionTokens(ctx, x))
+	}
 	return config(x).Client(googleNetwork(ctx), &oauth2.Token{RefreshToken: x.Refresh})
+}
+
+func googleLease(ctx context.Context, _ core.Vault, x core.Account, _ string) (string, int64, error) {
+	t, e := config(x).TokenSource(googleNetwork(ctx), &oauth2.Token{RefreshToken: x.Refresh}).Token()
+	if e != nil {
+		return "", 0, errors.New("Google authorization failed")
+	}
+	return t.AccessToken, t.Expiry.Unix(), nil
 }
 
 func authorize(ctx context.Context, c *oauth2.Config, launch func(string) error) (*oauth2.Token, error) {

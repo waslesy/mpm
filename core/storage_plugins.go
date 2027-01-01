@@ -29,6 +29,7 @@ func (r FileRequest) Removal(id string, size int64, action string) (map[string]a
 }
 
 type StoragePlugin struct {
+	Lease      func(context.Context, Vault, Account, string) (string, int64, error)
 	LoginHelp  string
 	Login      func(context.Context, Vault, string, bool, string) (any, error)
 	Open       func(context.Context, Vault, Account, string) (FileSession, error)
@@ -92,7 +93,7 @@ func (v Vault) queryQuotas(ctx context.Context, names []string, skipDisabled boo
 	clients := map[string]map[string]Account{}
 	var ids []string
 	for _, a := range names {
-		x, e := v.Load(a)
+		x, e := v.transferAccount(ctx, a)
 		if e != nil {
 			return nil, e
 		}

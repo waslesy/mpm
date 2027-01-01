@@ -14,6 +14,10 @@ func init() {
 		return
 	}
 	core.StoragePlugins["baidu"] = &core.StoragePlugin{
+		Lease: func(ctx context.Context, v core.Vault, x core.Account, name string) (string, int64, error) {
+			b, e := openPan(v, ctx, name, x)
+			return b.x.Access, b.x.Expires, e
+		},
 		LoginHelp: "mpm login baidu ALIAS --client PATH [--read-only]",
 		Login: func(ctx context.Context, v core.Vault, a string, ro bool, file string) (any, error) {
 			return loginBaidu(v, ctx, a, file, ro, core.Browser)
