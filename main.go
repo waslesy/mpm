@@ -19,5 +19,8 @@ func main() {
 		if e = json.NewEncoder(os.Stdout).Encode(v); e != nil {
 			os.Exit(1)
 		}
+		if report, ok := v.(interface{ ExitCode() int }); ok && report.ExitCode() != 0 {
+			os.Exit(report.ExitCode())
+		}
 	}
 }

@@ -104,7 +104,7 @@ func fetchSSH(ctx context.Context, host, name string) (Account, error) {
 func sshArgs(a []string) (string, []string, error) {
 	if len(a) >= 4 && sshName.MatchString(a[1]) {
 		switch a[2] {
-		case "ls", "stat", "cp", "mkdir":
+		case "ls", "stat", "cp", "mkdir", "compare":
 			return a[1], a[2:], nil
 		case "session":
 			if len(a) == 5 && (a[3] == "status" || a[3] == "close") {
@@ -116,5 +116,5 @@ func sshArgs(a []string) (string, []string, error) {
 			}
 		}
 	}
-	return "", nil, errors.New("mpm --ssh HOST {ls|stat|cp|mkdir|storage} ... (storage requires an alias); session status|close ALIAS")
+	return "", nil, errors.New("mpm --ssh HOST {ls|stat|cp|mkdir|storage|compare} ... (storage requires an alias); session status|close ALIAS")
 }

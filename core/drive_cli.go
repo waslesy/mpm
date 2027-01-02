@@ -17,7 +17,7 @@ import (
 )
 
 func DriveHelp() string {
-	parts := []string{"mpm --ssh HOST {ls|stat|cp|mkdir|storage} ...", "mpm --ssh HOST session {status|close} ALIAS"}
+	parts := []string{"mpm --ssh HOST {ls|stat|cp|mkdir|storage|compare} ...", "mpm --ssh HOST session {status|close} ALIAS"}
 	if runtime.GOOS != "windows" {
 		parts = append(parts, "mpm migrate-vault")
 	}
@@ -42,7 +42,7 @@ func DriveHelp() string {
 	}
 	parts = append(parts, "accounts", "unlink ALIAS", "mpm plugins")
 	if len(StoragePlugins) > 0 {
-		parts = append(parts, "storage [ALIAS]", "ls ALIAS:/path [--limit 100 --page TOKEN]", "stat REMOTE", "mpm remove ALIAS:/file [--confirm ALIAS:id:FILE_ID]", "mkdir ALIAS:/new-folder", "cp SRC DST [--sha256 HEX]", "mpm read-batch ALIAS")
+		parts = append(parts, "storage [ALIAS]", "ls ALIAS:/path [--limit 100 --page TOKEN]", "stat REMOTE", "mpm remove ALIAS:/file [--confirm ALIAS:id:FILE_ID]", "mkdir ALIAS:/new-folder", compareUsage, "cp SRC DST [--sha256 HEX]", "mpm read-batch ALIAS")
 	}
 	return strings.Join(parts, " | ")
 }
@@ -173,7 +173,7 @@ func DriveCLI(a []string) (any, error) {
 			}
 			return map[string]string{"unlinked": k}, nil
 		}
-	case "ls", "stat", "cp", "mkdir", "remove":
+	case "ls", "stat", "cp", "mkdir", "remove", "compare":
 		return v.FileCommand(ctx, a)
 	}
 	return nil, errors.New(DriveHelp())
@@ -181,6 +181,9 @@ func DriveCLI(a []string) (any, error) {
 
 func ParseFileRequest(a []string) (FileRequest, error) {
 	op := a[0]
+	if op == "compare" {
+		return parseCompare(a)
+	}
 	expected := ""
 	if op == "remove" {
 		if len(a) != 2 && (len(a) != 4 || a[2] != "--confirm") {

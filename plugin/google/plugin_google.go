@@ -44,6 +44,9 @@ func googleFiles(ctx context.Context, _ core.Vault, x core.Account, _ string) (c
 	}
 	c := cloud{ctx: ctx, s: s, client: client, identity: x.Identity}
 	return func(req core.FileRequest) (any, error) {
+		if req.Args[0] == "compare" {
+			return c.compareFS().Run(ctx, req)
+		}
 		a, r := req.Args, req.Remote
 		switch a[0] {
 		case "remove":

@@ -53,7 +53,7 @@ func PluginEnabled(name string) bool {
 func storageCapabilities() map[string][]string {
 	result := map[string][]string{}
 	for id, p := range StoragePlugins {
-		ops := []string{"login", "storage", "ls", "stat", "mkdir", "upload", "download", "remove"}
+		ops := []string{"login", "storage", "ls", "stat", "mkdir", "upload", "download", "remove", "compare"}
 		if p.Check != nil {
 			ops = append(ops, "check")
 		}

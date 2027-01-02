@@ -31,6 +31,9 @@ func baiduFiles(ctx context.Context, v core.Vault, x core.Account, name string) 
 		return nil, e
 	}
 	return func(req core.FileRequest) (any, error) {
+		if req.Args[0] == "compare" {
+			return b.compareFS().Run(ctx, req)
+		}
 		if req.Args[0] == "remove" {
 			return b.removeOne(req)
 		}

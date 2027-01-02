@@ -68,6 +68,24 @@ export KILN_KEY_FILE="$HOME/.local/share/mpm/drive.key"
 
 `mpm remove gd:/model.bin` 只预览；需要移除时核对账号、文件名和大小，追加 `--confirm` 和预览返回的完整 `confirm` 值。Google 将本人拥有的指定文件送入回收站；百度仅支持应用目录绑定，按路径删除，勿并发改写该路径。不要假设一定可恢复。`empty-trash` 是清空 Google 账号整个个人回收站的独立危险命令，并非清理单个文件。`unlink` 只移除本地绑定。
 
+## 本地与网盘比对 `compare`
+
+`compare` 只读比对本地文件和已授权的远端文件，不上传、不删除、不覆盖。与本地版本清单 `verify`、账号检查 `check` 分开使用。默认仅请求网盘元数据，**不下载文件正文**。通过 `--ssh` 时复用本地授权会话，不经 SSH 中转文件。
+
+```powershell
+.\kiln.exe mpm compare .\model.safetensors bd:/models/model.safetensors
+.\kiln.exe mpm --ssh my-host compare .\model.safetensors bd:id:FILE_ID
+.\kiln.exe mpm --ssh my-host compare .\models bd:/models/ --recursive
+.\kiln.exe mpm compare .\model.safetensors gd:/model.safetensors --download
+```
+
+- **百度**：先按路径或 ID 定位，再按授权路径请求 `filemetas` 的 `blocks=1`，复核 ID、大小等信息。仅当分片数量和摘要格式完整时逐片检查。按长度与分片数识别 4、8、16、32 MiB 布局（单片按可覆盖文件的最小宽度），包括不足一片的尾块。整文件 `md5` 只作版本线索。`block-md5` 用于检测意外损坏，不是独立的整文件 SHA-256 证明；4 和 32 MiB 已实网验证，8 和 16 MiB 已用本地样本验证。
+- **Google Drive**：使用普通文件的 `sha256Checksum`。原生文档与快捷方式不自动导出或跟随。
+- **`--recursive`**：按相对路径区分大小写，仅比对文件，忽略空目录。不跟随本地符号链接；重名或不安全路径报错。目录枚举不是原子快照，比对时避免其他程序改写。
+- **`--download`**：显式要求对等长的普通文件流式回读并计算 SHA-256，不创建权重副本。`downloadedFileBytes` 统计正文，不含元数据。摘要不足不会自动触发下载。
+- 输出状态为 `match`、`different`、`local-only`、`remote-only` 或 `unverified`。`localSha256` 是本地计算值。退出码 **0** 表示有文件且全部匹配，**2** 表示有差异、未核实或没有可比文件，**1** 表示参数、网络、权限或文件变化等错误。不要仅凭命令产生 JSON 就判断匹配。
+- 有稳定版本信息时，成功记录存入用户配置目录下的 `Kiln-MPM/verified/`。若云端摘要不可用但账号、文件 ID、版本、长度与本地 SHA-256 均对应历史记录，报告可附 `previouslyVerified: true`，仍为 `unverified`。历史记录不代替本次内容校验。
+
 ## 内置插件
 
 `KILN_DISABLE_PLUGINS=baidu` 可运行时关闭百度，多个 ID 用逗号分隔。编译时可使用 `-tags no_baidu`、`-tags no_google` 或 `-tags no_baidu,no_google` 裁剪。新增后端在 `plugin/` 添加包，注册 `core.StoragePlugin` 并在 `main.go` 引入后重新编译，不支持在此独立版本中加载外部可执行插件。
@@ -124,7 +142,7 @@ Drive 下载 ██████████████████████�
 .\kiln.exe mpm --ssh my-host storage main
 ```
 
-支持 `ls`、`stat`、`mkdir`、`cp`、`storage ALIAS`，不带 `--ssh` 保留原行为。SSH 只携带账号别名、一次性请求标识和授权响应，文件、分片、断点和回读走本机，远端不可用时不切回本地账号。恢复时重复相同的 SSH 命令。Google 访问受限时给本地进程设置 `HTTPS_PROXY`。
+支持 `ls`、`stat`、`mkdir`、`cp`、`compare`、`storage ALIAS`，不带 `--ssh` 保留原行为。SSH 只携带账号别名、一次性请求标识和授权响应，文件、分片、断点和回读走本机，远端不可用时不切回本地账号。恢复时重复相同的 SSH 命令。Google 访问受限时给本地进程设置 `HTTPS_PROXY`。
 
 远端在 SSH 用户的 `~/.local/bin/mpm-lease` 安装权限 0700 的脚本，调用持有原凭证库的同一版本和配置命名空间（完整版 `Kiln`，独立版 `Kiln-MPM`）。普通 Linux 示例，路径按现有配置替换：
 
